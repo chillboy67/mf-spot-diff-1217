@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SPOT IT! — Spot the Difference</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#17203a;--paper:#fff7e8;--accent:#ff4d6d;--accent2:#ffb703;--teal:#06b6a4;--blue:#4361ee}
+  body{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;background:
+    radial-gradient(900px 500px at 15% -10%,#ffe29a 0,transparent 60%),
+    radial-gradient(900px 600px at 110% 0,#ffc2d4 0,transparent 55%),
+    linear-gradient(160deg,#1b2a6b,#3a1c71 55%,#701c5c);color:var(--ink);min-height:100vh;padding:14px 18px 22px}
+  .wrap{max-width:1380px;margin:0 auto}
+  header{display:flex;align-items:center;gap:18px;flex-wrap:wrap;color:#fff}
+  .logo{font-size:52px;font-weight:900;letter-spacing:1px;line-height:1;text-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .logo b{color:var(--accent2)} .logo .mag{display:inline-block;animation:bob 2.2s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(6deg)}}
+  .tag{font-size:17px;font-weight:700;opacity:.92;max-width:340px;line-height:1.35}
+  .hud{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  .stat{background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:7px 16px;text-align:center;color:#fff;min-width:104px;backdrop-filter:blur(4px)}
+  .stat small{display:block;font-size:11px;font-weight:800;letter-spacing:2px;opacity:.85}
+  .stat span{font-size:27px;font-weight:900;font-variant-numeric:tabular-nums}
+  .stat.warn{background:#ff4d6d;animation:pulse .6s ease-in-out infinite alternate}
+  @keyframes pulse{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .bar{display:flex;align-items:center;gap:12px;margin:14px 0 12px;flex-wrap:wrap}
+  .levels{display:flex;gap:8px;flex-wrap:wrap}
+  .lvl{border:3px solid rgba(255,255,255,.5);background:rgba(255,255,255,.12);color:#fff;font:inherit;font-weight:800;
+    padding:8px 14px;border-radius:999px;cursor:pointer;font-size:15px;transition:.15s}
+  .lvl:hover{transform:translateY(-2px)} .lvl.on{background:var(--accent2);color:var(--ink);border-color:#fff}
+  .lvl.done{background:var(--teal);border-color:#fff}
+  .spacer{flex:1}
+  .btn{border:none;font:inherit;font-weight:900;font-size:16px;padding:11px 20px;border-radius:999px;cursor:pointer;
+    background:var(--accent);color:#fff;box-shadow:0 5px 0 #b81f42;transition:.12s}
+  .btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b81f42}
+  .btn.alt{background:#fff;color:var(--ink);box-shadow:0 5px 0 #c9c2b4}
+  .btn:disabled{opacity:.45;cursor:default;transform:none}
+  .scene-title{color:#fff;font-size:24px;font-weight:900}
+  .scene-title small{font-weight:700;opacity:.85;font-size:16px;margin-left:8px}
+  .boards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .board{background:var(--paper);border-radius:22px;padding:12px;box-shadow:0 18px 40px rgba(0,0,0,.35);position:relative}
+  .board h2{font-size:15px;letter-spacing:3px;font-weight:900;display:flex;justify-content:space-between;padding:2px 6px 10px}
+  .board h2 em{font-style:normal;color:var(--accent)}
+  .stage{position:relative;border-radius:14px;overflow:hidden;cursor:crosshair;line-height:0}
+  .stage svg{width:100%;height:auto;display:block}
+  .stage.shake{animation:shake .35s}
+  @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .ring{position:absolute;aspect-ratio:1;border:5px solid var(--accent);border-radius:50%;transform:translate(-50%,-50%);
+    box-shadow:0 0 0 3px #fff,0 0 22px rgba(255,77,109,.8);pointer-events:none;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+  .ring::after{content:"✓";position:absolute;right:-16px;top:-20px;background:var(--teal);color:#fff;width:28px;height:28px;
+    border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:900;line-height:1;border:3px solid #fff}
+  @keyframes pop{from{scale:.2;opacity:0}to{scale:1;opacity:1}}
+  .miss{position:absolute;color:#e63946;font-size:38px;font-weight:900;transform:translate(-50%,-50%);pointer-events:none;
+    text-shadow:0 0 4px #fff,0 2px 0 #fff;animation:fadeup .8s forwards;line-height:1}
+  @keyframes fadeup{to{opacity:0;transform:translate(-50%,-130%)}}
+  .hint-ring{position:absolute;aspect-ratio:1;border:5px dashed var(--blue);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;
+    animation:hintpulse .5s ease-in-out infinite alternate}
+  @keyframes hintpulse{from{scale:.85;opacity:.6}to{scale:1.12;opacity:1}}
+  .float-score{position:absolute;font-weight:900;font-size:26px;color:var(--teal);transform:translate(-50%,-50%);
+    pointer-events:none;text-shadow:0 2px 0 #fff;animation:fadeup 1s forwards;line-height:1;z-index:5}
+  .progress{display:flex;align-items:center;gap:14px;margin-top:16px;background:rgba(255,255,255,.13);
+    border:2px solid rgba(255,255,255,.3);border-radius:18px;padding:12px 18px;color:#fff;flex-wrap:wrap}
+  .dots{display:flex;gap:9px}
+  .dot{width:26px;height:26px;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font-size:14px;font-weight:900;background:transparent;color:transparent;transition:.2s}
+  .dot.found{background:var(--teal);color:#fff;transform:scale(1.12)}
+  .msg{font-size:18px;font-weight:800}
+  .track{flex:1;min-width:160px;height:16px;background:rgba(255,255,255,.25);border-radius:999px;overflow:hidden}
+  .fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--accent2),var(--accent));border-radius:999px;transition:width .4s;width:0}
+  .overlay{position:fixed;inset:0;background:rgba(15,10,45,.72);display:none;place-items:center;z-index:50;padding:20px}
+  .overlay.show{display:grid}
+  .card{background:var(--paper);border-radius:28px;padding:38px 46px;text-align:center;max-width:560px;width:100%;
+    box-shadow:0 30px 80px rgba(0,0,0,.5);animation:pop .4s cubic-bezier(.2,1.5,.4,1)}
+  .card h1{font-size:44px;font-weight:900;line-height:1.1}
+  .stars{font-size:56px;letter-spacing:8px;color:#d8d2c4;margin:10px 0}
+  .stars .lit{color:var(--accent2);text-shadow:0 3px 0 #d9930d}
+  .card p{font-size:18px;font-weight:700;margin:8px 0 20px;line-height:1.45}
+  .card .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+  .confetti i{position:absolute;top:-20px;width:11px;height:17px;border-radius:3px;animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  footer{color:rgba(255,255,255,.85);text-align:center;margin-top:14px;font-weight:700;font-size:14px}
+  /* scene life */
+  .drift{animation:drift 9s ease-in-out infinite alternate}
+  .drift2{animation:drift 12s ease-in-out infinite alternate-reverse}
+  @keyframes drift{from{transform:translateX(-14px)}to{transform:translateX(18px)}}
+  .sway{transform-origin:bottom center;animation:sway 3.4s ease-in-out infinite alternate}
+  @keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+  .twinkle{animation:tw 1.8s ease-in-out infinite alternate}
+  @keyframes tw{from{opacity:.25}to{opacity:1}}
+  .swim{animation:swim 5s ease-in-out infinite alternate}
+  @keyframes swim{from{transform:translateX(-16px)}to{transform:translateX(20px)}}
+  .bob2{animation:bob2 3s ease-in-out infinite alternate}
+  @keyframes bob2{from{transform:translateY(-5px)}to{transform:translateY(6px)}}
+  .spin-slow{transform-origin:center;transform-box:fill-box;animation:spin 26s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media(max-width:820px){.boards{grid-template-columns:1fr}.logo{font-size:38px}.hud{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><span class="mag">🔍</span> SPOT <b>IT!</b></div>
+    <div class="tag">Two pictures. A handful of sneaky changes. Click every difference before the clock runs out!</div>
+    <div class="hud">
+      <div class="stat" id="timeStat"><small>TIME</small><span id="time">90</span></div>
+      <div class="stat"><small>SCORE</small><span id="score">0</span></div>
+      <div class="stat"><small>COMBO</small><span id="combo">×1</span></div>
+      <div class="stat"><small>HINTS</small><span id="hints">3</span></div>
+    </div>
+  </header>
+
+  <div class="bar">
+    <div class="levels" id="levels"></div>
+    <div class="spacer"></div>
+    <button class="btn alt" id="hintBtn">💡 Hint</button>
+    <button class="btn alt" id="restartBtn">↻ Restart</button>
+  </div>
+  <div class="scene-title" id="sceneTitle"></div>
+  <div class="boards" style="margin-top:10px">
+    <div class="board"><h2>ORIGINAL <em>◀ look closely</em></h2><div class="stage" id="stageL"></div></div>
+    <div class="board"><h2>CHANGED <em>click a difference ▶</em></h2><div class="stage" id="stageR"></div></div>
+  </div>
+
+  <div class="progress">
+    <div class="dots" id="dots"></div>
+    <div class="msg" id="msg">Find them all!</div>
+    <div class="track"><div class="fill" id="fill"></div></div>
+    <div class="msg" id="foundLabel"></div>
+  </div>
+  <footer>Click on either picture · a wrong click costs 5 seconds · fast finds build your combo · finish all 5 scenes for the trophy 🏆</footer>
+</div>
+
+<div class="overlay" id="overlay"><div class="card">
+  <h1 id="ovTitle">Level clear!</h1>
+  <div class="stars" id="ovStars"></div>
+  <p id="ovText"></p>
+  <div class="row"><button class="btn alt" id="ovReplay">↻ Replay</button><button class="btn" id="ovNext">Next scene →</button></div>
+</div></div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+"use strict";
+/* ---------- tiny SVG helpers ---------- */
+const C=(x,y,r,f,extra="")=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${extra}/>`;
+const E=(x,y,rx,ry,f,extra="")=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${extra}/>`;
+const R=(x,y,w,h,f,rx=0,extra="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${extra}/>`;
+const P=(pts,f,extra="")=>`<polygon points="${pts}" fill="${f}" ${extra}/>`;
+const L=(x1,y1,x2,y2,s,w=4,extra="")=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" ${extra}/>`;
+const T=(x,y,str,size,f="#17203a",weight=900,anchor="middle")=>`<text x="${x}" y="${y}" font-size="${size}" font-weight="${weight}" fill="${f}" text-anchor="${anchor}" font-family="Avenir Next,Segoe UI,sans-serif">${str}</text>`;
+const cloud=(x,y,s=1,f="#ffffff",cls="drift")=>`<g class="${cls}" opacity=".95">${E(x,y,52*s,26*s,f)}${E(x-38*s,y+8*s,34*s,19*s,f)}${E(x+40*s,y+8*s,36*s,20*s,f)}${R(x-52*s,y,104*s,20*s,f,10*s)}</g>`;
+const star=(x,y,r,f="#ffd60a",cls="twinkle")=>`<path class="${cls}" d="M${x} ${y-r} L${x+r*.32} ${y-r*.32} L${x+r} ${y-r*.3} L${x+r*.45} ${y+r*.18} L${x+r*.62} ${y+r} L${x} ${y+r*.55} L${x-r*.62} ${y+r} L${x-r*.45} ${y+r*.18} L${x-r} ${y-r*.3} L${x-r*.32} ${y-r*.32} Z" fill="${f}"/>`;
+const flower=(x,y,petal="#ff4d6d")=>`<g class="sway">${L(x,y+26,x,y,"#2a9d3f",4)}${[0,72,144,216,288].map(a=>C(x+11*Math.cos(a*Math.PI/180),y-4+11*Math.sin(a*Math.PI/180),9,petal)).join("")}${C(x,y-4,7,"#ffd60a")}</g>`;
+const tree=(x,y,s=1,leaf="#2fbf71")=>`<g>${R(x-9*s,y,18*s,86*s,"#8a5a33",7*s)}${C(x,y-38*s,58*s,leaf)}${C(x-46*s,y-6*s,40*s,leaf)}${C(x+46*s,y-6*s,40*s,leaf)}${C(x-20*s,y-62*s,16*s,"rgba(255,255,255,.28)")}</g>`;
+const fish=(x,y,s,f,flip=1,cls="swim")=>`<g class="${cls}" transform="translate(${x} ${y}) scale(${s*flip} ${s})"><path d="M-34 0 Q0 -26 38 0 Q0 26 -34 0Z" fill="${f}"/><path d="M-32 0 L-56 -20 L-56 20Z" fill="${f}" opacity=".75"/>${C(18,-5,5,"#fff")}${C(19,-5,2.6,"#17203a")}<path d="M-8 -14 Q4 0 -8 14" stroke="rgba(255,255,255,.7)" stroke-width="5" fill="none"/></g>`;
+
+/* ---------- the five scenes: scene(d) draws with difference-set d applied ---------- */
+const LEVELS=[
+{name:"Sunny Park",sub:"a lazy afternoon — or is it?",time:90,
+ diffs:[
+  {id:"sun",x:92,y:84,r:58,label:"The sun put on sunglasses"},
+  {id:"kite",x:478,y:96,r:52,label:"The kite changed colour"},
+  {id:"apples",x:150,y:238,r:62,label:"The apples turned blue"},
+  {id:"cat",x:338,y:368,r:54,label:"The cat vanished from the bench"},
+  {id:"flower",x:548,y:414,r:44,label:"A pink flower became purple"}],
+ scene(d){return `
+  ${R(0,0,640,480,"#8ee3ff")}${R(0,330,640,150,"#57cc5e")}${E(120,352,240,44,"#6fdc73")}${E(540,360,230,48,"#4cb954")}
+  <g class="spin-slow">${Array.from({length:12},(_,i)=>{const a=i*Math.PI/6;return L(92+52*Math.cos(a),84+52*Math.sin(a),92+70*Math.cos(a),84+70*Math.sin(a),"#ffb703",7)}).join("")}</g>
+  ${C(92,84,46,"#ffd60a")}${C(92,84,46,"none",'stroke="#ffb703" stroke-width="5"')}
+  ${d.has("sun")?R(58,70,68,20,"#17203a",9)+L(58,76,40,66,"#17203a",5)+L(126,76,144,66,"#17203a",5)
+    :C(76,76,6,"#17203a")+C(108,76,6,"#17203a")+`<path d="M74 98 Q92 114 110 98" stroke="#17203a" stroke-width="5" fill="none" stroke-linecap="round"/>${C(64,94,8,"#ffb3c1")}${C(120,94,8,"#ffb3c1")}`}
+  ${cloud(268,72,.9)}${cloud(560,150,.7,"#ffffff","drift2")}
+  <g class="bob2">${P("478,52 516,96 478,142 440,96",d.has("kite")?"#9b5de5":"#ff4d6d")}${P("478,52 516,96 478,96","rgba(255,255,255,.35)")}${L(440,96,516,96,"rgba(0,0,0,.18)",3)}</g>
+  <path d="M478 142 Q452 196 486 238 Q516 276 492 322" stroke="#17203a" stroke-width="3" fill="none" stroke-dasharray="1 7" stroke-linecap="round"/>
+  ${tree(150,300,1.15)}${[[118,222],[176,206],[150,262],[104,258],[196,248]].map(([x,y])=>C(x,y,11,d.has("apples")?"#4361ee":"#ef233c")).join("")}
+  ${tree(566,318,.8,"#27ae60")}
+  ${R(252,372,180,16,"#a9713f",6)}${R(252,340,180,13,"#c07f47",6)}${R(266,388,14,34,"#7c4f27",4)}${R(404,388,14,34,"#7c4f27",4)}
+  ${d.has("cat")?"":`<g>${E(338,352,34,17,"#ff9f1c")}${C(368,338,16,"#ff9f1c")}${P("356,326 360,308 370,322","#ff9f1c")}${P("372,324 380,308 384,326","#ff9f1c")}${C(364,336,3,"#17203a")}${C(376,336,3,"#17203a")}<path d="M306 348 Q282 330 290 306" stroke="#ff9f1c" stroke-width="9" fill="none" stroke-linecap="round"/></g>`}
+  ${flower(60,424)}${flower(112,444,"#ff8fab")}${flower(478,438,"#ffd60a")}${flower(548,414,d.has("flower")?"#9b5de5":"#ff4d6d")}${flower(602,446,"#ff8fab")}
+  <path d="M0 480 Q200 420 340 452 T640 440 L640 480Z" fill="#f4d58d"/>
+  ${T(320,34,"",1)}`}},
+{name:"Harbour Lights",sub:"boats, gulls and one sneaky lighthouse",time:100,
+ diffs:[
+  {id:"flag",x:520,y:78,r:46,label:"The lighthouse flag changed colour"},
+  {id:"sail",x:196,y:196,r:60,label:"A sail turned striped"},
+  {id:"gull",x:352,y:92,r:46,label:"A seagull flew away"},
+  {id:"port",x:520,y:252,r:44,label:"A lighthouse window went dark"},
+  {id:"buoy",x:96,y:392,r:48,label:"The buoy lost its stripes"},
+  {id:"fishsign",x:330,y:330,r:52,label:"The fish sign flipped"}],
+ scene(d){return `
+  ${R(0,0,640,480,"#ffd9a0")}${R(0,0,640,300,"#ffb26b")}${C(120,96,44,"#ffdf6b")}${cloud(300,70,.8,"#fff3e0")}${cloud(120,170,.6,"#ffe8cc","drift2")}
+  ${R(0,300,640,180,"#118ab2")}${[330,366,404,442].map((y,i)=>`<path class="drift${i%2?"2":""}" d="M-20 ${y} Q80 ${y-14} 180 ${y} T380 ${y} T660 ${y}" stroke="rgba(255,255,255,.55)" stroke-width="5" fill="none" stroke-linecap="round"/>`).join("")}
+  <g>${P("486,330 554,330 540,150 500,150","#ffffff")}${P("493,262 547,262 543,208 497,208","#ef233c")}${P("499,176 541,176 540,150 500,150","#ef233c")}
+  ${R(494,116,52,36,"#17203a",6)}${C(520,134,11,"#ffe66d")}${P("488,118 552,118 520,86","#ef233c")}
+  ${L(520,86,520,52,"#17203a",5)}${P(`520,52 566,64 520,78`,d.has("flag")?"#06b6a4":"#4361ee")}
+  ${C(520,232,13,d.has("port")?"#33415c":"#ffe66d")}${C(520,232,13,"none",'stroke="#17203a" stroke-width="4"')}
+  ${R(508,292,24,38,"#7c4f27",8)}</g>
+  <g class="bob2">${L(196,128,196,300,"#7c4f27",7)}${d.has("sail")
+    ?P("204,140 204,268 286,268","#ffffff")+P("204,172 232,172 204,196","#ff4d6d")+P("204,214 258,214 204,244","#ff4d6d")
+    :P("204,140 204,268 286,268","#ffffff")+star(232,216,17,"#ff4d6d","")}
+  ${P("188,156 188,268 128,268","#ffd60a")}${P("104,300 300,300 268,342 140,342","#9d4edd")}${R(104,292,196,14,"#7b2cbf",6)}${C(168,318,10,"#fff")}${C(216,318,10,"#fff")}</g>
+  ${d.has("gull")?"":`<g class="drift"><path d="M318 96 Q336 78 352 94 Q368 78 386 96" stroke="#ffffff" stroke-width="7" fill="none" stroke-linecap="round"/>${C(352,98,7,"#fff")}</g>`}
+  <g class="drift2"><path d="M420 150 Q434 136 448 148 Q462 136 476 150" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/></g>
+  <g class="bob2">${d.has("buoy")?P("72,424 120,424 108,372 84,372","#ef233c"):P("72,424 120,424 114,398 78,398","#ffffff")+P("78,398 114,398 108,372 84,372","#ef233c")}${C(96,362,10,"#ffd60a")}</g>
+  <g>${R(318,300,10,74,"#7c4f27",4)}${R(262,272,124,58,"#fff7e8",12)}${R(262,272,124,58,"none",'stroke="#a9713f" stroke-width="5" rx="12"')}
+  <g transform="translate(324 301) scale(${d.has("fishsign")?-1:1} 1)"><path d="M-38 0 Q0 -24 40 0 Q0 24 -38 0Z" fill="#06b6a4"/><path d="M-36 0 L-56 -17 L-56 17Z" fill="#06b6a4"/>${C(20,-4,5,"#17203a")}</g></g>
+  ${R(0,428,640,52,"#8a5a33")}${[60,180,300,420,540].map(x=>L(x,428,x,480,"#6f4525",6)).join("")}`}},
+{name:"Moon Base",sub:"one small step for eagle eyes",time:100,
+ diffs:[
+  {id:"earth",x:104,y:92,r:54,label:"Earth gained a ring"},
+  {id:"flag",x:470,y:150,r:48,label:"The flag emblem changed"},
+  {id:"window",x:250,y:300,r:48,label:"A dome window lit up"},
+  {id:"rover",x:452,y:368,r:58,label:"The rover lost a wheel"},
+  {id:"star",x:556,y:84,r:44,label:"A bright star appeared"},
+  {id:"foot",x:150,y:420,r:46,label:"Footprints appeared in the dust"}],
+ scene(d){const stars=[[60,180],[190,60],[320,110],[420,60],[590,180],[250,170],[540,240],[90,270],[380,190],[610,60]]
+   .map(([x,y],i)=>star(x,y,7+(i%3)*3,"#ffffff")).join("");return `
+  ${R(0,0,640,480,"#0b1030")}${stars}
+  ${d.has("star")?star(556,84,26,"#ffd60a"):star(556,84,10,"#aab4e8")}
+  ${C(104,92,44,"#3a86ff")}<path d="M70 70 Q96 52 116 74 Q136 96 112 112 Q84 124 68 102 Q58 84 70 70Z" fill="#2fbf71"/>
+  <path d="M96 122 Q124 132 140 112 Q128 140 100 138 Q82 134 96 122Z" fill="#2fbf71"/>
+  ${d.has("earth")?E(104,92,78,20,"none",'stroke="#ffd60a" stroke-width="7" transform="rotate(-16 104 92)"'):""}
+  <path d="M0 356 Q160 316 330 348 T640 336 L640 480 L0 480Z" fill="#b8bdd6"/>
+  <path d="M0 400 Q220 366 430 392 T640 388 L640 480 L0 480Z" fill="#9aa1c2"/>
+  ${E(90,430,52,13,"#7e86ad")}${E(560,448,66,15,"#7e86ad")}${E(330,452,40,10,"#868eb5")}
+  <g>${`<path d="M140 356 A110 96 0 0 1 360 356Z" fill="#dfe6ff"/>`}<path d="M140 356 A110 96 0 0 1 360 356" fill="none" stroke="#8fa3e8" stroke-width="6"/>
+  ${C(200,306,24,"#8ee3ff")}${C(250,300,24,d.has("window")?"#ffd60a":"#33415c")}${C(302,308,22,"#8ee3ff")}
+  ${[200,250,302].map((x,i)=>C(x,i===1?300:(i?308:306),i===2?22:24,"none",'stroke="#5a6bb0" stroke-width="5"')).join("")}
+  ${R(228,330,44,28,"#5a6bb0",8)}${L(250,262,250,206,"#dfe6ff",5)}${C(250,200,8,"#ff4d6d",'class="twinkle"')}</g>
+  <g>${L(470,262,470,132,"#dfe6ff",6)}${R(470,132,86,48,"#4361ee",4)}
+  ${d.has("flag")?star(513,156,17,"#ffd60a",""):C(513,156,15,"#ffd60a")+C(518,151,12,"#4361ee")}</g>
+  <g class="bob2">${R(404,336,104,34,"#ffd60a",10)}${R(430,308,48,32,"#f4a261",8)}${C(454,322,11,"#8ee3ff")}
+  ${L(508,322,540,296,"#dfe6ff",5)}${C(544,292,8,"#ff4d6d")}
+  ${C(424,380,19,"#33415c")}${C(424,380,8,"#dfe6ff")}${d.has("rover")?"":C(486,380,19,"#33415c")+C(486,380,8,"#dfe6ff")}</g>
+  ${d.has("foot")?[[128,412],[162,428],[132,444]].map(([x,y])=>E(x,y,13,7,"#6e769c",`transform="rotate(-24 ${x} ${y})"`)).join(""):""}
+  <g class="bob2">${C(96,300,17,"#ffffff")}${R(80,314,34,42,"#ffffff",12)}${R(86,322,22,16,"#ff4d6d",5)}
+  ${C(96,298,11,"#8ee3ff")}<path d="M112 326 Q136 314 140 296" stroke="#ffffff" stroke-width="11" fill="none" stroke-linecap="round"/>
+  ${L(88,356,84,384,"#ffffff",12)}${L(106,356,112,384,"#ffffff",12)}</g>`}},
+{name:"Coral Reef",sub:"something fishy is going on down here",time:110,
+ diffs:[
+  {id:"turtle",x:470,y:120,r:60,label:"The turtle grew a hat"},
+  {id:"clown",x:150,y:170,r:54,label:"The clownfish lost a stripe"},
+  {id:"chest",x:320,y:404,r:58,label:"The treasure chest opened"},
+  {id:"seahorse",x:92,y:330,r:48,label:"The seahorse changed colour"},
+  {id:"bubble",x:556,y:300,r:46,label:"A bubble holds a star"},
+  {id:"coral",x:540,y:420,r:52,label:"The coral turned teal"},
+  {id:"octo",x:196,y:404,r:56,label:"The octopus winked"}],
+ scene(d){return `
+  ${R(0,0,640,480,"#0077b6")}${R(0,0,640,480,"url(#none)")}
+  ${[70,190,330,470,580].map((x,i)=>`<polygon points="${x},0 ${x+52},0 ${x+96},480 ${x+10},480" fill="rgba(255,255,255,.07)"/>`).join("")}
+  ${R(0,428,640,52,"#f4d58d")}${E(140,440,180,26,"#eac97e")}${E(520,446,190,26,"#eac97e")}
+  ${[[40,120],[590,90],[250,70],[420,220],[70,250]].map(([x,y])=>C(x,y,9,"rgba(255,255,255,.35)")+C(x+16,y-34,6,"rgba(255,255,255,.3)")+C(x+6,y-62,4,"rgba(255,255,255,.25)")).join("")}
+  <g class="swim">${E(470,128,58,36,"#2a9d8f")}${E(470,122,42,26,"#57cc99")}${P("470,96 492,122 470,148 448,122","#1d7874")}
+  ${C(534,112,17,"#57cc99")}${C(540,108,4,"#17203a")}${E(430,162,24,11,"#2a9d8f")}${E(512,162,24,11,"#2a9d8f")}
+  ${d.has("turtle")?R(512,84,46,12,"#ff4d6d",6)+R(524,60,22,26,"#ff4d6d",5):""}</g>
+  <g class="swim">${`<path d="M96 170 Q150 128 208 170 Q150 212 96 170Z" fill="#ff8500"/>`}<path d="M98 170 L62 140 L62 200Z" fill="#ff8500"/>
+  <path d="M128 146 Q140 170 128 194" stroke="#fff" stroke-width="13" fill="none"/>
+  ${d.has("clown")?"":`<path d="M168 142 Q180 170 168 198" stroke="#fff" stroke-width="13" fill="none"/>`}
+  ${C(188,160,7,"#fff")}${C(190,160,3.6,"#17203a")}</g>
+  ${fish(330,150,.8,"#ffd60a")}${fish(250,250,.62,"#ef476f",-1)}${fish(560,196,.55,"#06d6a0",-1)}
+  <g>${R(262,388,116,52,"#8a5a33",8)}${d.has("chest")
+    ?`<g transform="rotate(-38 262 388)">${R(262,356,116,36,"#a9713f",14)}</g>${C(292,386,13,"#ffd60a")}${C(322,380,15,"#ffd60a")}${C(350,386,13,"#ffd60a")}${star(322,352,15,"#ffe66d")}`
+    :R(262,356,116,38,"#a9713f",16)+R(310,380,20,28,"#ffd60a",5)+C(320,392,6,"#8a5a33")}
+  ${R(262,404,116,10,"#6f4525")}</g>
+  <g class="bob2"><path d="M92 288 Q122 306 106 338 Q94 362 116 372 Q132 380 128 362" stroke="${d.has("seahorse")?"#9b5de5":"#ffb703"}" stroke-width="17" fill="none" stroke-linecap="round"/>
+  ${C(96,284,16,d.has("seahorse")?"#9b5de5":"#ffb703")}${P("106,276 132,284 106,294",d.has("seahorse")?"#9b5de5":"#ffb703")}${C(92,280,4,"#17203a")}
+  ${P("78,300 52,318 80,330",d.has("seahorse")?"#c77dff":"#ffd60a")}</g>
+  ${C(556,300,30,"rgba(255,255,255,.28)")}${C(556,300,30,"none",'stroke="rgba(255,255,255,.8)" stroke-width="3"')}
+  ${d.has("bubble")?star(556,300,15,"#ffd60a"):C(545,288,7,"rgba(255,255,255,.85)")}
+  <g stroke="${d.has("coral")?"#06b6a4":"#ff5d8f"}" stroke-width="15" stroke-linecap="round" fill="none">
+    <path d="M540 448 L540 396"/><path d="M540 420 L506 392"/><path d="M540 410 L576 384"/><path d="M540 448 L502 430"/><path d="M540 448 L580 428"/></g>
+  <g>${E(196,392,44,38,"#9b5de5")}${[158,182,210,234].map(x=>`<path d="M${x} 424 Q${x-8} 448 ${x+8} 452" stroke="#9b5de5" stroke-width="14" fill="none" stroke-linecap="round"/>`).join("")}
+  ${d.has("octo")?`<path d="M172 388 Q182 380 192 388" stroke="#17203a" stroke-width="5" fill="none" stroke-linecap="round"/>`:C(182,386,6,"#17203a")}
+  ${C(212,386,6,"#17203a")}<path d="M188 404 Q197 412 206 404" stroke="#17203a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  ${C(168,402,8,"#ffb3c1")}${C(226,402,8,"#ffb3c1")}</g>
+  <g stroke="#2a9d3f" stroke-width="11" fill="none" stroke-linecap="round"><path class="sway" d="M36 452 Q24 402 40 362"/><path class="sway" d="M62 452 Q74 408 58 376"/></g>
+  ${star(430,436,20,"#ff8500","")}${C(430,436,5,"#ffd60a")}`}},
+{name:"Autumn Market",sub:"pumpkins, lanterns and a missing scarf",time:110,
+ diffs:[
+  {id:"moon",x:96,y:86,r:52,label:"The moon turned full"},
+  {id:"lantern",x:320,y:120,r:50,label:"A lantern changed colour"},
+  {id:"pumpkin",x:140,y:392,r:56,label:"The big pumpkin got a face"},
+  {id:"scarf",x:452,y:300,r:52,label:"The scarecrow lost its scarf"},
+  {id:"owl",x:560,y:196,r:48,label:"The owl opened its eyes"},
+  {id:"sign",x:320,y:262,r:54,label:"The stall sign changed"},
+  {id:"cat2",x:540,y:416,r:48,label:"A black cat appeared"}],
+ scene(d){return `
+  ${R(0,0,640,480,"#2b2d5c")}${R(0,0,640,330,"#3d348b")}
+  ${[[200,60],[420,44],[560,80],[300,150],[80,190],[610,150]].map(([x,y])=>star(x,y,8,"#ffe66d")).join("")}
+  ${d.has("moon")?C(96,86,42,"#ffe66d")+C(82,72,8,"#f0cf5a")+C(112,100,10,"#f0cf5a")
+    :C(96,86,42,"#ffe66d")+C(120,72,38,"#3d348b")}
+  ${R(0,380,640,100,"#5c374c")}${E(320,402,360,36,"#6d4259")}
+  <path d="M40 92 Q320 168 600 92" stroke="#17203a" stroke-width="4" fill="none"/>
+  ${[110,215,320,425,530].map((x,i)=>{const y=118-Math.abs(i-2)*-8+ (i===2?14:0);const col=i===2?(d.has("lantern")?"#06b6a4":"#ff4d6d"):["#ffb703","#ff8500","#ff4d6d","#ffd60a","#ff8500"][i];
+    return `<g class="bob2">${L(x,y-26,x,y-8,"#17203a",4)}${E(x,y+16,24,30,col)}${E(x,y+16,12,30,"rgba(255,255,255,.3)")}${R(x-12,y-12,24,8,"#17203a",3)}</g>`}).join("")}
+  <g>${R(196,300,248,96,"#8a5a33",6)}${P("176,304 464,304 420,238 220,238","#ef233c")}
+  ${[220,280,340,400].map(x=>P(`${x},238 ${x+30},238 ${x+44},304 ${x+14},304`,"#ffffff")).join("")}
+  ${R(252,222,136,40,"#fff7e8",10)}${T(320,250,d.has("sign")?"PIES!":"CIDER",26,"#b81f42")}
+  ${[232,282,332,382].map((x,i)=>C(x,340,21,["#ff8500","#ffd60a","#ef233c","#ff8500"][i])+L(x,320,x+4,308,"#2a9d3f",5)).join("")}
+  ${R(212,368,216,14,"#6f4525",5)}</g>
+  <g>${E(140,398,52,44,"#ff8500")}${E(140,398,30,44,"#f3722c")}${E(140,398,12,44,"#ff8500")}${R(132,344,16,22,"#2a9d3f",6)}
+  ${d.has("pumpkin")?P("116,388 134,388 125,402","#17203a")+P("148,388 166,388 157,402","#17203a")+`<path d="M112 418 Q140 438 168 418 L158 430 L146 420 L134 432 L124 420Z" fill="#17203a"/>`:""}
+  ${E(66,426,32,27,"#f3722c")}${R(60,394,12,16,"#2a9d3f",5)}</g>
+  <g>${L(452,392,452,238,"#7c4f27",9)}${L(392,282,512,282,"#7c4f27",9)}
+  ${C(452,212,30,"#f4d58d")}${P("404,196 500,196 452,150","#ffb703")}${R(398,190,108,14,"#f59e0b",7)}
+  ${C(440,210,4.5,"#17203a")}${C(464,210,4.5,"#17203a")}<path d="M438 226 Q452 236 466 226" stroke="#17203a" stroke-width="4" fill="none" stroke-linecap="round"/>
+  ${d.has("scarf")?"":R(420,238,64,18,"#06b6a4",9)+R(466,252,18,44,"#06b6a4",8)}
+  ${R(420,262,64,74,"#4361ee",10)}${[392,512].map(x=>`<path d="M${x} 282 l-14 26 M${x} 282 l2 30 M${x} 282 l16 24" stroke="#ffd60a" stroke-width="7" stroke-linecap="round"/>`).join("")}</g>
+  <g>${L(560,330,560,238,"#4a2c3a",13)}<path d="M560 268 Q516 238 492 244 M560 252 Q596 224 622 232" stroke="#4a2c3a" stroke-width="10" fill="none" stroke-linecap="round"/>
+  ${E(560,204,27,33,"#8a5a33")}${E(560,214,17,22,"#e8c39e")}${P("538,182 546,164 556,180","#8a5a33")}${P("564,180 576,164 582,184","#8a5a33")}
+  ${d.has("owl")?C(550,198,7,"#fff")+C(570,198,7,"#fff")+C(550,198,3.4,"#17203a")+C(570,198,3.4,"#17203a")
+    :`<path d="M542 198 Q550 204 558 198 M562 198 Q570 204 578 198" stroke="#17203a" stroke-width="4" fill="none" stroke-linecap="round"/>`}
+  ${P("554,208 566,208 560,218","#ffb703")}</g>
+  ${d.has("cat2")?`<g>${E(540,424,34,18,"#17203a")}${C(570,408,16,"#17203a")}${P("558,396 562,378 572,392","#17203a")}${P("574,394 584,378 586,398","#17203a")}${C(565,406,3,"#ffd60a")}${C(577,406,3,"#ffd60a")}<path d="M508 420 Q486 404 494 382" stroke="#17203a" stroke-width="8" fill="none" stroke-linecap="round"/></g>`
+    :E(540,432,30,10,"rgba(0,0,0,.18)")}
+  ${[[90,300],[250,160],[520,330],[160,240]].map(([x,y])=>`<path class="drift" d="M${x} ${y} q14 -12 24 0 q-12 14 -24 0" fill="#ff8500"/>`).join("")}`}}
+];
+
+/* ---------- game state ---------- */
+const $=id=>document.getElementById(id);
+let level=0,found=new Set(),score=0,combo=1,hints=3,timeLeft=0,timer=null,playing=false,lastFind=0;
+const cleared=new Set(); let totalScore=0;
+const PRAISE=["Sharp eyes! 👀","Got it!","Yes! One down.","Eagle-eyed! 🦅","Sneaky one — found!","Brilliant!"];
+
+function renderLevels(){
+  $("levels").innerHTML=LEVELS.map((l,i)=>
+    `<button class="lvl ${i===level?"on":""} ${cleared.has(i)?"done":""}" data-l="${i}">${cleared.has(i)?"✓ ":""}${i+1}. ${l.name}</button>`).join("");
+  document.querySelectorAll(".lvl").forEach(b=>b.onclick=()=>startLevel(+b.dataset.l));
+}
+function svgFor(l,changed){
+  const d=changed?new Set(l.diffs.map(x=>x.id)):new Set();
+  return `<svg viewBox="0 0 640 480" role="img" aria-label="${l.name} ${changed?"changed":"original"} picture">${l.scene(d)}</svg>`;
+}
+function startLevel(i){
+  level=i;found=new Set();combo=1;hints=3;playing=true;
+  const l=LEVELS[i];timeLeft=l.time;lastFind=Date.now();
+  $("stageL").innerHTML=svgFor(l,false);$("stageR").innerHTML=svgFor(l,true);
+  $("sceneTitle").innerHTML=`Scene ${i+1}: ${l.name}<small>${l.sub} · ${l.diffs.length} differences hiding</small>`;
+  $("msg").textContent="Find them all — click either picture!";
+  renderLevels();syncHud();
+  clearInterval(timer);timer=setInterval(tick,1000);
+}
+function tick(){
+  if(!playing)return;
+  timeLeft--;syncHud();
+  if(timeLeft<=0){timeLeft=0;endLevel(false);}
+}
+function syncHud(){
+  const l=LEVELS[level];
+  $("time").textContent=timeLeft;$("score").textContent=totalScore+score;
+  $("combo").textContent="×"+combo;$("hints").textContent=hints;
+  $("timeStat").classList.toggle("warn",playing&&timeLeft<=15);
+  $("dots").innerHTML=l.diffs.map(d=>`<div class="dot ${found.has(d.id)?"found":""}">✓</div>`).join("");
+  $("fill").style.width=(found.size/l.diffs.length*100)+"%";
+  $("foundLabel").textContent=`${found.size} / ${l.diffs.length} found`;
+  $("hintBtn").disabled=!playing||hints<=0;
+}
+function beep(freq,dur=.12,type="sine",gain=.12){
+  try{const ctx=beep.ctx||(beep.ctx=new(window.AudioContext||window.webkitAudioContext)());
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(gain,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+dur);
+  o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+dur);}catch(e){}
+}
+function mark(stage,d){
+  const ring=document.createElement("div");ring.className="ring";
+  ring.style.width=(d.r*2/640*100)+"%";
+  ring.style.left=(d.x/640*100)+"%";ring.style.top=(d.y/480*100)+"%";
+  stage.appendChild(ring);
+}
+function onStageClick(stage,ev){
+  if(!playing)return;
+  const rect=stage.getBoundingClientRect();
+  const x=(ev.clientX-rect.left)/rect.width*640, y=(ev.clientY-rect.top)/rect.height*480;
+  const l=LEVELS[level];
+  const hit=l.diffs.find(d=>!found.has(d.id)&&Math.hypot(x-d.x,y-d.y)<=d.r);
+  if(hit){
+    found.add(hit.id);
+    const now=Date.now(),fast=now-lastFind<6000;lastFind=now;
+    combo=fast?Math.min(combo+1,5):1;
+    const pts=100*combo+(timeLeft>0?10:0);score+=pts;
+    mark($("stageL"),hit);mark($("stageR"),hit);
+    const f=document.createElement("div");f.className="float-score";f.textContent="+"+pts;
+    f.style.left=(hit.x/640*100)+"%";f.style.top=(hit.y/480*100)+"%";stage.appendChild(f);
+    setTimeout(()=>f.remove(),1000);
+    $("msg").textContent=PRAISE[Math.floor(Math.random()*PRAISE.length)]+" "+hit.label+".";
+    beep(660+combo*90,.14);setTimeout(()=>beep(990+combo*90,.16),90);
+    syncHud();
+    if(found.size===l.diffs.length)endLevel(true);
+  }else{
+    combo=1;timeLeft=Math.max(0,timeLeft-5);
+    stage.classList.remove("shake");void stage.offsetWidth;stage.classList.add("shake");
+    const m=document.createElement("div");m.className="miss";m.textContent="✕ −5s";
+    m.style.left=(x/640*100)+"%";m.style.top=(y/480*100)+"%";stage.appendChild(m);
+    setTimeout(()=>m.remove(),820);
+    $("msg").textContent="Nope — nothing changed there. −5 seconds!";
+    beep(160,.2,"square",.07);syncHud();
+    if(timeLeft<=0)endLevel(false);
+  }
+}
+$("stageL").addEventListener("click",e=>onStageClick($("stageL"),e));
+$("stageR").addEventListener("click",e=>onStageClick($("stageR"),e));
+$("hintBtn").onclick=()=>{
+  if(!playing||hints<=0)return;
+  const left=LEVELS[level].diffs.filter(d=>!found.has(d.id));
+  if(!left.length)return;
+  hints--;score=Math.max(0,score-50);
+  const d=left[Math.floor(Math.random()*left.length)];
+  for(const st of[$("stageL"),$("stageR")]){
+    const h=document.createElement("div");h.className="hint-ring";
+    h.style.width=(d.r*2.2/640*100)+"%";
+    h.style.left=(d.x/640*100)+"%";h.style.top=(d.y/480*100)+"%";
+    st.appendChild(h);setTimeout(()=>h.remove(),2600);
+  }
+  $("msg").textContent="Hint: look inside the dashed circle… (−50 pts)";
+  beep(520,.15);syncHud();
+};
+$("restartBtn").onclick=()=>{score=0;startLevel(level);};
+document.addEventListener("keydown",e=>{
+  if(e.key==="h"||e.key==="H")$("hintBtn").click();
+  if(e.key==="r"||e.key==="R")$("restartBtn").click();
+  const n=parseInt(e.key,10);
+  if(n>=1&&n<=LEVELS.length)startLevel(n-1);
+});
+function confetti(){
+  const box=$("confetti");box.innerHTML="";
+  const cols=["#ff4d6d","#ffb703","#06b6a4","#4361ee","#9b5de5"];
+  for(let i=0;i<90;i++){const p=document.createElement("i");
+    p.style.left=Math.random()*100+"%";p.style.background=cols[i%cols.length];
+    p.style.animationDuration=(1.8+Math.random()*1.8)+"s";p.style.animationDelay=(Math.random()*.5)+"s";
+    box.appendChild(p);}
+  setTimeout(()=>box.innerHTML="",4600);
+}
+function endLevel(won){
+  playing=false;clearInterval(timer);
+  const l=LEVELS[level];
+  if(won){
+    const bonus=timeLeft*10;score+=bonus;totalScore+=score;cleared.add(level);
+    const stars=timeLeft>=l.time*.45?3:timeLeft>=l.time*.2?2:1;
+    const allDone=cleared.size===LEVELS.length;
+    $("ovTitle").textContent=allDone?"🏆 Master Spotter!":"Scene clear! 🎉";
+    $("ovStars").innerHTML=[1,2,3].map(i=>`<span class="${i<=stars?"lit":""}">★</span>`).join("");
+    $("ovText").innerHTML=allDone
+      ?`You cleared all 5 scenes! Final score <b>${totalScore}</b>. Nothing gets past those eyes.`
+      :`All ${l.diffs.length} differences found with ${timeLeft}s to spare (+${bonus} time bonus).<br>Scene score <b>${score}</b> · total <b>${totalScore}</b>`;
+    $("ovNext").textContent=level<LEVELS.length-1?"Next scene →":"Play again ↻";
+    confetti();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22),i*130));
+  }else{
+    $("ovTitle").textContent="⏰ Time's up!";
+    $("ovStars").innerHTML=[1,2,3].map(()=>"<span>★</span>").join("");
+    const missing=l.diffs.filter(d=>!found.has(d.id));
+    missing.forEach(d=>mark($("stageR"),d));
+    $("ovText").innerHTML=`You found ${found.size} of ${l.diffs.length}. The rings on the right picture show what hid from you: ${missing.map(d=>d.label.toLowerCase()).join("; ")}.`;
+    $("ovNext").textContent="Try again ↻";beep(220,.35,"square",.08);
+  }
+  score=0;renderLevels();syncHud();
+  setTimeout(()=>$("overlay").classList.add("show"),won?450:900);
+}
+$("ovReplay").onclick=()=>{$("overlay").classList.remove("show");startLevel(level);};
+$("ovNext").onclick=()=>{$("overlay").classList.remove("show");
+  startLevel(level<LEVELS.length-1&&cleared.has(level)?level+1:level);};
+
+/* screenshot presets: ?shot=park|harbour|moon|reef|market */
+const shot=new URLSearchParams(location.search).get("shot");
+const shotMap={park:0,harbour:1,moon:2,reef:3,market:4};
+startLevel(shotMap[shot]??0);
+if(shot){
+  const l=LEVELS[level];
+  l.diffs.slice(0,Math.ceil(l.diffs.length/2)).forEach(d=>{found.add(d.id);mark($("stageL"),d);mark($("stageR"),d);});
+  score=1250;combo=3;timeLeft=Math.floor(l.time*.62);
+  $("msg").textContent="Sharp eyes! Keep going…";syncHud();
+}
+</script>
+</body>
+</html>
